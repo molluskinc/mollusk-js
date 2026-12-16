@@ -35,6 +35,9 @@ export type MolluskParcelId = string;
 /** The parcel's opaque id in Mollusk's parcels data. */
 export type ParcelsParcelId = string;
 
+/** Present only for some service accounts, beside a parcel_id; ignore it if absent. Opaque. */
+export type SourceId = string;
+
 /* ------------------------------------------------------------------ */
 /* Requests                                                            */
 /* ------------------------------------------------------------------ */
@@ -110,7 +113,7 @@ export interface BatchCreateRequest {
   filename?: string;
   /** Optional row count; a count over the month's remaining records is refused at once (402). */
   rows?: number;
-  /** Accepted and kept with the batch; no notification is sent yet. Poll the batch instead. */
+  /** Reserved: accepted, but no notification is sent yet. Poll the batch instead. */
   webhook_url?: string;
 }
 
@@ -174,29 +177,76 @@ export interface Candidate {
  * one you do not know as information.
  */
 export const KNOWN_NOTES = [
+  // Answers (Answer.notes), in the order the API document lists them.
+  'empty',
+  'too_long',
+  'no_house_number',
+  'intersection',
+  'po_box',
+  'house_range_first_used',
+  'hyphenated_house_number',
+  'hyphenated_or_range',
+  'grid_house_digits',
+  'grid_prefix_added',
   'statewide_search',
+  'need_zip_city_or_county',
+  'fence_widened',
+  'county_unknown',
+  'county_conflict',
   'zip_city_conflict',
-  'unknown_zip',
-  'unknown_city',
-  'unknown_zip_or_city',
+  'state_zip_conflict',
+  'state_corrected',
+  'state_from_zip',
+  'zip_area_search',
   'zip_leading_zero_added',
   'zip_extra_digit_dropped',
   'zip_dropped',
-  'state_from_zip',
-  'zip_area_search',
+  'zip_corrected',
+  'zip_differs',
+  'zip_point_far',
   'city_spelling',
   'city_unknown',
-  'state_corrected',
-  'state_zip_conflict',
-  'duplicate_candidates',
-  'po_box',
-  'too_long',
-  'candidate_gone',
-  'more_candidates',
-  'same_address_twice',
+  'city_corrected',
+  'outside_named_city',
+  'unknown_zip',
+  'unknown_city',
+  'unknown_zip_or_city',
+  'street_spelling',
+  'street_direction_added',
+  'street_direction_dropped',
+  'street_direction_moved',
+  'street_type_changed',
+  'street_text_dropped',
+  'street_grid_form',
+  'several_streets',
+  'several_faults',
+  'address_point_ambiguous',
+  'parcel_ambiguous',
+  'range_ambiguous',
+  'range_mixed_parity',
+  'range_from_neighbours',
+  'range_along_known',
+  'range_on_building',
+  'range_chain_known',
+  'range_gap',
+  'range_gap_known',
+  'range_extrapolated',
+  'house_number_outside_ranges',
+  'point_far_from_parcel',
+  'several_parcels',
   'parcel_from_same_address',
   'parcel_point_from_building',
-  'zip_differs',
+  'unit_matched',
+  'unit_not_found',
+  'same_address_twice',
+  'more_candidates',
+  'duplicate_candidates',
+  'candidate_gone',
+  'bad_coordinate',
+  'house_number_estimated',
+  'house_number_unknown',
+  'bad_candidate_id',
+  // Parcels (ParcelDetail.notes).
   'parcel_id_shared',
   'buildings_truncated',
 ] as const;
@@ -225,6 +275,8 @@ export interface Answer {
   parcel_id?: ParcelId;
   mollusk_parcel_id?: MolluskParcelId;
   parcels_parcel_id?: ParcelsParcelId;
+  /** Only for some service accounts, beside parcel_id; ignore it if absent. */
+  source_id?: SourceId;
   /** Reverse only: distance from the given point, in metres. */
   distance_m?: number;
   /** How far apart the places with this address are, when there are several, in metres. */
@@ -312,6 +364,8 @@ export interface ParcelDetail {
   parcel_id: ParcelId;
   mollusk_parcel_id?: MolluskParcelId;
   parcels_parcel_id?: ParcelsParcelId;
+  /** Only for some service accounts; ignore it if absent. */
+  source_id?: SourceId;
   county_fips: string;
   /** The boundary was simplified by up to this many metres. Not a survey. */
   tolerance_m?: number;
@@ -372,7 +426,7 @@ export interface Batch {
   error?: string;
   /** When you had the input and results deleted. */
   files_deleted?: string;
-  /** Only in the answer to create: PUT the CSV here, without a key. */
+  /** Only in the answer to create: a resumable upload session; PUT the whole CSV here, without a key. */
   upload_url?: string;
   /** Only in the answer to create. */
   upload_expires?: string;

@@ -11,6 +11,7 @@
 /** The API's stable error codes, by status: 400, 401, 402, 403, 404, 405, 409, 410, 413, 429, 500, 501, 503. */
 export const KNOWN_ERROR_CODES = [
   'bad_request',
+  'test_key_not_allowed',
   'missing_key',
   'invalid_key',
   'expired_key',
@@ -77,7 +78,7 @@ export class APIError extends MolluskError {
   }
 }
 
-/** 400: the request is wrong. Not counted. */
+/** 400: bad_request (the request is wrong) or test_key_not_allowed (batch files need a live key). Not counted. */
 export class BadRequestError extends APIError {}
 /** 401: missing_key, invalid_key or expired_key. */
 export class AuthenticationError extends APIError {}
@@ -106,11 +107,14 @@ export class RateLimitError extends APIError {
   }
 }
 
-/** 500 and other 5xx statuses without their own class. Not counted. */
+/**
+ * 500 and other 5xx statuses without their own class. Not counted. A 502 or
+ * 504 comes from the load balancer: its body may not be JSON (code `unknown`).
+ */
 export class InternalServerError extends APIError {}
 /** 501: batch files are not set up on this server. */
 export class NotImplementedError extends APIError {}
-/** 503: not_ready or not_available. Not counted. */
+/** 503: not_ready (with Retry-After, 60 s) or not_available. Not counted. */
 export class ServiceUnavailableError extends APIError {}
 
 /** No answer: the network failed. */

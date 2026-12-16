@@ -73,12 +73,14 @@ export interface paths {
          * @description Each item takes the same fields as POST /v1/geocode, plus an optional id (a string or a number, at most 128
          *     characters) that comes back with its result. Results are in the order sent; each has index (its place in
          *     the request), id, and either the same answer object as the single call (its fields inline) or an error.
-         *     An item the single call would refuse with a 400 has error code bad_request and is not counted; the others
-         *     are answered. Each answered item is one record, exactly as a single call. The whole call is refused (402)
+         *     An item the single call would refuse with a 400 (unit over 40 bytes, county over 100, a candidate_id that
+         *     cannot be read, address with street, nothing to look up) has error code bad_request and is not counted; the
+         *     others are answered. Each answered item is one record, exactly as a single call. The whole call is refused (402)
          *     when the month has fewer records left than it has valid items; nothing is counted then. The rate counts
          *     records, not calls: a call of n items spends n of the key's calls a second, and after a call larger than
          *     two seconds of the rate the key waits (429, Retry-After) until that is paid back. An item not answered
-         *     within the call's 10 seconds has error code not_answered and is not counted: send it again. Body at most
+         *     within the call's 10 seconds has error code not_answered, and one that failed on our side error code
+         *     internal; neither is counted: send it again. Body at most
          *     1 MB. No items, more than 1,000, or an id that is not a string or a number of at most 128 characters
          *     refuses the whole call (400).
          */
@@ -145,9 +147,15 @@ export interface paths {
         put?: never;
         /**
          * Create a batch and get an upload URL
-         * @description Upload the CSV with PUT to upload_url (an upload session for this one file, at most 5 GB, that needs no key
-         *     and lasts a week), then call start. A batch not started within that week ends expired. Test keys cannot make
-         *     batches (400). The file's columns and the result file's columns are described at /docs and in batchResults.
+         * @description Upload the CSV to upload_url, then call start. upload_url is a Google Cloud Storage resumable upload session
+         *     for this one file: it needs no key and lasts a week. The simplest upload is one PUT of the whole file, with
+         *     the header Content-Type: text/csv and no Authorization header; it is done when that PUT answers 200 or 201.
+         *     A large file may also go up in parts, by the same protocol (PUT with Content-Range, parts a multiple of
+         *     256 KiB, 308 while parts are missing; an empty PUT with "Content-Range: bytes *\/SIZE" asks how much
+         *     arrived). The file may be at most 5 GB: the upload does not check it, start refuses a larger one (400).
+         *     A batch not started within that week ends expired. Test keys cannot make batches (400,
+         *     test_key_not_allowed). The file's columns and the result file's columns are described at /docs and in
+         *     batchResults.
          */
         post: operations["createBatch"];
         delete?: never;
@@ -231,7 +239,7 @@ export interface paths {
         };
         /**
          * A download URL for the result file
-         * @description Only once the batch has succeeded (409 before; 410 after you deleted its files). The URL is signed and valid one hour. The file is deleted 7 days after it was written. The file is CSV, one row for each input row, in input order, with the columns id, code, accuracy, lat, lon, confidence, formatted, city, state, zip, county_fips, distance_m, notes, parcel_id, candidates, corrections, house_number, street, unit, data_built, mollusk_parcel_id, parcels_parcel_id, and one more column that is reserved and empty. id is the row number from 1; house_number, street and unit are the matched address's parts (rows with OK or APPROXIMATE; empty otherwise); candidates and corrections are JSON text; data_built is the data's build date, the data_built of /v1/version; mollusk_parcel_id and parcels_parcel_id are those of the row's parcel_id (empty where parcel_id is). New columns are added only at the end.
+         * @description Only once the batch has succeeded (409 before; 410 after you deleted its files). The URL is signed and valid one hour. The file is deleted 7 days after it was written. The file is CSV, one row for each input row, in input order, with the columns id, code, accuracy, lat, lon, confidence, formatted, city, state, zip, county_fips, distance_m, notes, parcel_id, candidates, corrections, house_number, street, unit, data_built, mollusk_parcel_id, parcels_parcel_id, source_id. id is the row number from 1; house_number, street and unit are the matched address's parts (rows with OK or APPROXIMATE; empty otherwise); candidates and corrections are JSON text; data_built is the data's build date, the data_built of /v1/version; mollusk_parcel_id and parcels_parcel_id are those of the row's parcel_id (empty where parcel_id is); source_id is filled only for some service accounts (the field source_id of an answer) and is empty in every other file: ignore it. New columns are added only at the end.
          */
         get: operations["batchResults"];
         put?: never;
@@ -309,7 +317,7 @@ export interface components {
         Error: {
             error: {
                 /**
-                 * @description Stable; messages may change. By status - 400 bad_request; 401 missing_key, invalid_key, expired_key;
+                 * @description Stable; messages may change. By status - 400 bad_request, test_key_not_allowed; 401 missing_key, invalid_key, expired_key;
                  *     402 quota_exceeded, free_network_exhausted, payment_required; 403 key_revoked; 404 not_found;
                  *     405 method_not_allowed (with an Allow header); 409 conflict; 410 gone; 413 request_too_large; 429 rate_limited; 500 internal; 501 not_implemented;
                  *     503 not_ready, not_available. Treat a code you do not know by its status.
@@ -350,12 +358,14 @@ export interface components {
                 id?: components["schemas"]["BulkId"];
                 address?: string;
                 street?: string;
+                /** @description At most 40 bytes, as in GeocodeRequest. */
                 unit?: string;
                 city?: string;
+                /** @description At most 100 bytes, as in GeocodeRequest. */
                 county?: string;
                 state?: string;
                 zip?: string;
-                candidate_id?: string;
+                candidate_id?: components["schemas"]["CandidateId"];
             }[];
         };
         BulkReverseRequest: {
@@ -372,7 +382,7 @@ export interface components {
                 inside_parcel?: boolean;
             }[];
         };
-        /** @description The caller's own id of an item, returned with its result as sent. At most 128 characters. */
+        /** @description The caller's own id of an item, returned with its result as sent. A string of at most 128 characters, or a number written in at most 128 characters. */
         BulkId: string | number;
         BulkResponse: {
             request_id: string;
@@ -401,7 +411,7 @@ export interface components {
             code_version: string;
             attribution: components["schemas"]["Attribution"];
         };
-        /** @description A general credit line ("Public parcel, building footprint and address data") and the notice that the building footprints' licence asks to pass on. Show it where you show or resell results. */
+        /** @description Licence notices for the data in the answer: a general credit line ("Public parcel, building footprint and address data") and each notice that a dataset's licence asks to pass on, as written. The list can change with the data version. Show it where you show or resell results. */
         Attribution: string[];
         Answer: {
             /**
@@ -443,13 +453,33 @@ export interface components {
             mollusk_parcel_id?: components["schemas"]["MolluskParcelId"];
             /** @description The same parcel's id in Mollusk's parcels data: there whenever parcel_id is, except from data built before 2026-12-16. Not a key of GET /v1/parcels/{parcel_id}. */
             parcels_parcel_id?: components["schemas"]["ParcelsParcelId"];
+            source_id?: components["schemas"]["SourceId"];
             /** @description Reverse only: distance from the given point. */
             distance_m?: number;
             /** @description How far apart the places with this address are, when there are several. */
             spread_m?: number;
             /** @description Only with AMBIGUOUS. The note more_candidates says that more than 10 fit, the note same_address_twice that the one candidate stands at two places over 2 km apart (closer, the answer is OK with the same note and confidence at most 0.5). */
             candidates?: components["schemas"]["Candidate"][];
-            /** @description What is unusual about the answer, as stable codes, such as statewide_search, zip_city_conflict, unknown_zip, unknown_city (beside the deprecated unknown_zip_or_city, kept until at least 2027-06-14), zip_leading_zero_added, zip_extra_digit_dropped, zip_dropped, state_from_zip, zip_area_search, city_spelling, city_unknown, state_corrected, state_zip_conflict, duplicate_candidates, po_box, too_long, candidate_gone. New notes are added as rules are added; treat one you do not know as information. */
+            /**
+             * @description What is unusual about the answer, as stable codes. New notes are added as rules are added; treat one you
+             *     do not know as information. Every note given today:
+             *     Reading the input - empty, too_long, no_house_number, intersection, po_box, house_range_first_used,
+             *     hyphenated_house_number, hyphenated_or_range, grid_house_digits, grid_prefix_added.
+             *     Where to look - statewide_search, need_zip_city_or_county, fence_widened, county_unknown, county_conflict,
+             *     zip_city_conflict, state_zip_conflict, state_corrected, state_from_zip, zip_area_search, zip_leading_zero_added,
+             *     zip_extra_digit_dropped, zip_dropped, zip_corrected, zip_differs, zip_point_far, city_spelling, city_unknown,
+             *     city_corrected, outside_named_city, unknown_zip, unknown_city, unknown_zip_or_city (deprecated, beside
+             *     unknown_zip and unknown_city; kept until at least 2027-06-14).
+             *     The street - street_spelling, street_direction_added, street_direction_dropped, street_direction_moved,
+             *     street_type_changed, street_text_dropped, street_grid_form, several_streets, several_faults.
+             *     The point - address_point_ambiguous, parcel_ambiguous, range_ambiguous, range_mixed_parity, range_from_neighbours,
+             *     range_along_known, range_on_building, range_chain_known, range_gap, range_gap_known, range_extrapolated,
+             *     house_number_outside_ranges, point_far_from_parcel, several_parcels, parcel_from_same_address,
+             *     parcel_point_from_building, unit_matched, unit_not_found, same_address_twice.
+             *     Candidates - more_candidates, duplicate_candidates, candidate_gone.
+             *     Reverse - bad_coordinate, house_number_estimated, house_number_unknown.
+             *     Batch rows only - bad_candidate_id.
+             */
             notes?: string[];
         };
         /**
@@ -509,6 +539,8 @@ export interface components {
          * @example 3f9c2a7d41e0b86c
          */
         ParcelsParcelId: string;
+        /** @description Present only for some service accounts, beside a parcel_id; ignore it if absent. Opaque text. */
+        SourceId: string;
         /** @description GeoJSON, WGS 84, longitude first, 6 decimals. */
         Polygon: {
             /** @constant */
@@ -528,6 +560,7 @@ export interface components {
             mollusk_parcel_id?: components["schemas"]["MolluskParcelId"];
             /** @description The parcel returned, by its id in Mollusk's parcels data; absent with data built before 2026-12-16. */
             parcels_parcel_id?: components["schemas"]["ParcelsParcelId"];
+            source_id?: components["schemas"]["SourceId"];
             county_fips: string;
             /** @description The boundary was simplified by up to this many metres. It is not a survey. */
             tolerance_m?: number;
@@ -567,7 +600,7 @@ export interface components {
             rows?: number;
             /**
              * Format: uri
-             * @description Accepted and kept with the batch; no notification is sent yet. Poll GET /v1/batches/{batch_id}.
+             * @description Reserved; not yet sent. It is accepted (at most 500 characters) and no notification is sent. Poll GET /v1/batches/{batch_id}.
              */
             webhook_url?: string;
         };
@@ -609,7 +642,7 @@ export interface components {
             files_deleted?: string;
             /**
              * Format: uri
-             * @description An upload session for the file: PUT the CSV to it, without a key. Only in the answer to createBatch.
+             * @description A resumable upload session for the file: PUT the whole CSV to it with Content-Type text/csv and without a key (200 or 201 when done; see createBatch). Only in the answer to createBatch.
              */
             upload_url?: string;
             /**
@@ -667,7 +700,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description bad_request: the request is wrong (a missing or conflicting part, unknown JSON field, a value out of range, a test key on a batch endpoint). It is not counted. */
+        /** @description bad_request: the request is wrong (a missing or conflicting part, unknown JSON field, a value out of range). test_key_not_allowed: a test key on a batch endpoint; batch files need a live key. It is not counted. */
         BadRequest: {
             headers: {
                 "X-Request-Id": components["headers"]["RequestId"];
@@ -758,10 +791,24 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description not_ready: the copy is starting up; retry in a minute. not_available: test keys cannot be answered just now; use a live key. Not counted. */
+        /** @description not_ready: the copy is starting up; retry after Retry-After seconds (60). not_available: test keys cannot be answered just now; use a live key. Not counted. */
         Unavailable: {
             headers: {
                 "X-Request-Id": components["headers"]["RequestId"];
+                /** @description Seconds to wait before the next call. Sent with not_ready (60), not with not_available. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description method_not_allowed: the path exists, the method does not. Allow lists the methods the path takes. Not counted. Any path of this contract answers it for a method it does not list. */
+        MethodNotAllowed: {
+            headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
+                /** @description The methods this path takes, such as "GET, HEAD, POST". */
+                Allow: string;
                 [name: string]: unknown;
             };
             content: {
@@ -932,7 +979,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description An answer. NO_MATCH, AMBIGUOUS and the other codes are also a 200, and each counts as one record. */
+            /** @description An answer. NO_MATCH and BAD_ADDRESS (note bad_coordinate) are also a 200, and each counts as one record. */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestId"];
@@ -969,7 +1016,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description An answer. NO_MATCH, AMBIGUOUS and the other codes are also a 200, and each counts as one record. */
+            /** @description An answer. NO_MATCH and BAD_ADDRESS (note bad_coordinate) are also a 200, and each counts as one record. */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestId"];

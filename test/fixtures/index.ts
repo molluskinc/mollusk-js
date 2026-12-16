@@ -29,6 +29,7 @@ export const geocodeOk: GeocodeResponse = {
     parcel_id: '99001.12-0034',
     mollusk_parcel_id: 'mp_01jb2x',
     parcels_parcel_id: '3f9c2a7d41e0b86c',
+    source_id: 'src_test_1',
     address: {
       house_number: '10',
       street: 'Main St',

@@ -160,7 +160,9 @@ if (done.state === 'succeeded') {
 Also: `batches.get(id)`, `batches.list({ limit, cursor })`, `for await (const b of batches.listAll())`,
 `batches.results(id)` (the signed download URL), `batches.cancel(id)` and `batches.deleteFiles(id)`.
 
-The upload accepts a `Blob`, `ArrayBuffer`, typed array, string or `ReadableStream`. The file's columns are
+The upload accepts a `Blob`, `ArrayBuffer`, typed array, string or `ReadableStream`, and sends the whole file in
+one PUT (done when it answers 200 or 201). The upload URL is a resumable session that also takes a file in parts;
+the API documentation describes that protocol, which this client does not drive. The file's columns are
 described in the [API documentation](https://geocoder.mollusk.io/docs).
 
 ## Usage, plans and version
@@ -192,7 +194,7 @@ Every error is a `MolluskError`. An error answer from the API is an `APIError` w
 
 | Status | Class | Codes |
 |:--|:--|:--|
-| 400 | `BadRequestError` | `bad_request` |
+| 400 | `BadRequestError` | `bad_request`, `test_key_not_allowed` (batch files need a live key) |
 | 401 | `AuthenticationError` | `missing_key`, `invalid_key`, `expired_key` |
 | 402 | `PaymentRequiredError` | `quota_exceeded`, `free_network_exhausted`, `payment_required` |
 | 403 | `PermissionDeniedError` | `key_revoked` |
@@ -202,9 +204,9 @@ Every error is a `MolluskError`. An error answer from the API is an `APIError` w
 | 410 | `GoneError` | `gone` |
 | 413 | `RequestTooLargeError` | `request_too_large` |
 | 429 | `RateLimitError` (with `retryAfter`, seconds) | `rate_limited` |
-| 500, other 5xx | `InternalServerError` | `internal` |
+| 500, other 5xx | `InternalServerError` | `internal`; `unknown` for a 502 or 504 from the load balancer, whose body may not be JSON |
 | 501 | `NotImplementedError` | `not_implemented` |
-| 503 | `ServiceUnavailableError` | `not_ready`, `not_available` |
+| 503 | `ServiceUnavailableError` | `not_ready` (with `Retry-After: 60`), `not_available` |
 
 Without an answer: `APIConnectionError`, `APITimeoutError` (a subclass of it) or `APIUserAbortError`.
 
@@ -226,7 +228,8 @@ Codes do not change; messages may. Treat a code you do not know by its status.
 
 The client tries a call again on 408, 429, 500, 502, 503, 504 and network errors, up to `maxRetries` times
 (default 2). It waits `Retry-After` when the API sends one, and otherwise backs off exponentially with jitter
-(about 0.5 s, 1 s, 2 s, ... up to 8 s). A `Retry-After` longer than `maxRetryDelay` (default 60 s) is not waited
+(about 0.5 s, 1 s, 2 s, ... up to 8 s). A 503 `not_ready` (the server is starting) asks for 60 s, which the
+default waits; lower `maxRetryDelay` to fail fast instead. A `Retry-After` longer than `maxRetryDelay` (default 60 s) is not waited
 for: the `RateLimitError` is thrown at once. Error answers (4xx and 5xx) are not counted, so retrying after one does
 not count twice. `batches.create` and `batches.start` are retried only on 429 and 503, so that one call never makes two
 batches.

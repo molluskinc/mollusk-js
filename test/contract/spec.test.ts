@@ -133,15 +133,20 @@ describe('codes', () => {
     expect([...KNOWN_ERROR_CODES].sort()).toEqual([...new Set(listed)].sort());
   });
 
-  it('KNOWN_NOTES include every note code the document names', () => {
-    const texts = JSON.stringify(spec);
+  it('KNOWN_NOTES are exactly the notes the document lists for answers and parcels', () => {
+    const answer = spec.components.schemas.Answer!.properties!.notes!.description!;
+    const list = answer.split('Every note given today:')[1]!.replace(/\([^)]*\)/g, '');
+    const answerNotes = [...list.matchAll(/ - ([^.]+)\./g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim()));
+    expect(answerNotes.length).toBeGreaterThan(50);
+    for (const n of answerNotes) expect(n).toMatch(/^[a-z0-9_]+$/);
+    const parcel = (spec.components.schemas.ParcelDetail!.properties!.notes as { description: string }).description;
+    const parcelNotes = [...parcel.matchAll(/\b([a-z0-9]+_[a-z0-9_]+)\b/g)].map((m) => m[1]!);
+    expect([...KNOWN_NOTES].sort()).toEqual([...new Set([...answerNotes, ...parcelNotes])].sort());
+  });
+
+  it('every note named anywhere in the document is known', () => {
     const named = new Set<string>();
-    for (const m of texts.matchAll(/\bnotes? ([a-z0-9]+(?:_[a-z0-9]+)+)/g)) named.add(m[1]!);
-    const answerNotes = spec.components.schemas.Answer!.properties!.notes!.description!;
-    for (const m of answerNotes.matchAll(/\b([a-z0-9]+_[a-z0-9_]+)\b/g)) named.add(m[1]!);
-    const parcelNotes = (spec.components.schemas.ParcelDetail!.properties!.notes as { description: string }).description;
-    for (const m of parcelNotes.matchAll(/\b([a-z0-9]+_[a-z0-9_]+)\b/g)) named.add(m[1]!);
-    const missing = [...named].filter((n) => !(KNOWN_NOTES as readonly string[]).includes(n));
-    expect(missing).toEqual([]);
+    for (const m of JSON.stringify(spec).matchAll(/\bnotes? ([a-z0-9]+(?:_[a-z0-9]+)+)/g)) named.add(m[1]!);
+    expect([...named].filter((n) => !(KNOWN_NOTES as readonly string[]).includes(n))).toEqual([]);
   });
 });

@@ -16,7 +16,8 @@ First version, covering every operation of the Mollusk Geocoder API v1. Publishe
   (up to 1,000 items), `parcel`, `usage`, `plans`, `version`.
 - `batches`: `create`, `upload`, `start`, `get`, `list`, `listAll`, `waitUntilDone`, `results`, `download`,
   `cancel`, `deleteFiles`.
-- Full TypeScript types for every request and answer, checked against the API's OpenAPI document.
+- Full TypeScript types for every request and answer, checked against the API's OpenAPI document
+  (including `source_id`, the `test_key_not_allowed` error code and the full list of note codes in `KNOWN_NOTES`).
 - Typed errors by status (`RateLimitError`, `PaymentRequiredError`, ...) with the stable `code` and `requestId`.
 - Retries with exponential backoff on 429 and 5xx, honouring `Retry-After`; per-attempt timeouts; `AbortSignal`.
 - `.withMeta()` on every call for the request id, rate-limit and quota headers.

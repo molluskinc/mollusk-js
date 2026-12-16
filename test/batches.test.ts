@@ -102,6 +102,11 @@ describe('batches', () => {
     expect(duplex).toBe('half');
   });
 
+  it('upload accepts 201 as done', async () => {
+    const f = mockFetch(new Response(null, { status: 201 }));
+    await expect(client(f).batches.upload(fx.batchCreated, 'a\n')).resolves.toBeUndefined();
+  });
+
   it('upload without an upload_url is an error', async () => {
     await expect(client(mockFetch()).batches.upload(fx.batchRunning, 'x')).rejects.toThrow(/upload_url/);
   });

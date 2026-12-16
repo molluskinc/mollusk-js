@@ -29,6 +29,7 @@ const KEY = 'mgk_test_unit';
 describe('typed errors', () => {
   const cases: Array<[number, string, new (...a: never[]) => APIError]> = [
     [400, 'bad_request', BadRequestError],
+    [400, 'test_key_not_allowed', BadRequestError],
     [401, 'invalid_key', AuthenticationError],
     [402, 'quota_exceeded', PaymentRequiredError],
     [403, 'key_revoked', PermissionDeniedError],
@@ -135,6 +136,23 @@ describe('retries', () => {
       await vi.advanceTimersByTimeAsync(1);
       await expect(p).resolves.toEqual(fx.version);
     }
+  });
+
+  it('waits the 60 s Retry-After of 503 not_ready', async () => {
+    const f = mockFetch(apiError(503, 'not_ready', { 'Retry-After': '60' }), json(fx.version));
+    const p = new MolluskGeocoder({ apiKey: KEY, fetch: f }).version();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(f.calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(p).resolves.toEqual(fx.version);
+  });
+
+  it('retries a 502 from the load balancer whose body is not JSON', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const f = mockFetch(new Response('<html>Bad Gateway</html>', { status: 502 }), json(fx.version));
+    const p = new MolluskGeocoder({ apiKey: KEY, fetch: f }).version();
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(p).resolves.toEqual(fx.version);
   });
 
   it('gives up after maxRetries and throws the last error', async () => {
