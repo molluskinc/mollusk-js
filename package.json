@@ -1,7 +1,11 @@
 {
-  "name": "mollusk-geocoder",
+  "name": "@mollusk-inc/geocoder",
   "version": "0.1.0",
   "private": true,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "description": "Official TypeScript/JavaScript client for the Mollusk Geocoder API: forward, reverse and bulk geocoding of US addresses, parcels and batch files.",
   "license": "MIT",
   "author": "Mollusk, Inc.",

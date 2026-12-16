@@ -28,7 +28,7 @@ export interface LookupOptions extends RequestOptions {
  * The Mollusk Geocoder client.
  *
  * ```ts
- * import { MolluskGeocoder } from 'mollusk-geocoder';
+ * import { MolluskGeocoder } from '@mollusk-inc/geocoder';
  * const mollusk = new MolluskGeocoder(); // reads MOLLUSK_API_KEY
  * const { result } = await mollusk.geocode('10 Main St, Springfield, ZZ 00001');
  * ```

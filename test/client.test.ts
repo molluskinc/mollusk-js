@@ -26,7 +26,7 @@ describe('geocode', () => {
     expect(call.headers.get('authorization')).toBe(`Bearer ${KEY}`);
     expect(call.headers.get('content-type')).toBe('application/json');
     expect(call.headers.get('accept')).toBe('application/json');
-    expect(call.headers.get('user-agent')).toBe(`mollusk-geocoder-js/${VERSION}`);
+    expect(call.headers.get('user-agent')).toBe(`mollusk-inc-geocoder-js/${VERSION}`);
   });
 
   it('POSTs address parts', async () => {

@@ -8,7 +8,7 @@ All notable changes to this package are listed here. The format follows
 
 ## [0.1.0] - 2026-12-16
 
-First version, covering every operation of the Mollusk Geocoder API v1.
+First version, covering every operation of the Mollusk Geocoder API v1. Published as `@mollusk-inc/geocoder`.
 
 ### Added
 

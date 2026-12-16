@@ -3,8 +3,8 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const esm = await import('mollusk-geocoder');
-const cjs = require('mollusk-geocoder');
+const esm = await import('@mollusk-inc/geocoder');
+const cjs = require('@mollusk-inc/geocoder');
 
 for (const [name, mod] of [['esm', esm], ['cjs', cjs]]) {
   for (const key of ['MolluskGeocoder', 'APIError', 'RateLimitError', 'isBulkError', 'VERSION', 'KNOWN_ERROR_CODES']) {

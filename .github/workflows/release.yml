@@ -1,0 +1,68 @@
+name: Release
+
+# Publishes @mollusk-inc/geocoder to npm when a GitHub release is published.
+# Setup and the steps of a release: RELEASING.md.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing (OIDC) and provenance
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse while the package is private
+        run: |
+          node -e '
+            const p = require("./package.json");
+            if (p.private) {
+              console.error("package.json has \"private\": true. Remove it (owner decision, see RELEASING.md) before releasing.");
+              process.exit(1);
+            }
+          '
+
+      - name: Release tag matches package.json version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e '
+            const v = require("./package.json").version;
+            if (process.env.TAG !== "v" + v) {
+              console.error(`Release tag ${process.env.TAG} does not match package.json version v${v}.`);
+              process.exit(1);
+            }
+          '
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11.21.3
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+        env:
+          MOLLUSK_API_KEY: ''
+      - run: npm run build
+      - run: npm run smoke
+
+      # Trusted publishing (OIDC) is used when npmjs.com trusts this workflow.
+      # NPM_TOKEN is only a fallback for the first publish; leave it unset otherwise.
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

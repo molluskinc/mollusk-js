@@ -211,7 +211,7 @@ export class HTTPClient {
 
   buildHeaders(req: Pick<InternalRequest, 'auth' | 'body'>, extra?: Record<string, string>): Record<string, string> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (!isBrowser()) headers['User-Agent'] = `mollusk-geocoder-js/${VERSION}`;
+    if (!isBrowser()) headers['User-Agent'] = `mollusk-inc-geocoder-js/${VERSION}`;
     if (req.body !== undefined) headers['Content-Type'] = 'application/json';
     if (req.auth !== false) {
       if (!this.apiKey) {

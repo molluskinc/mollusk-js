@@ -1,4 +1,4 @@
-# mollusk-geocoder
+# @mollusk-inc/geocoder
 
 The official TypeScript and JavaScript client for the [Mollusk Geocoder API](https://geocoder.mollusk.io/docs):
 forward and reverse geocoding of US addresses, one at a time, up to 1,000 in one call, or in CSV files of up to
@@ -28,13 +28,13 @@ Keys come in two kinds:
 ## Install
 
 ```sh
-npm install mollusk-geocoder
+npm install @mollusk-inc/geocoder
 ```
 
 ## Quickstart
 
 ```ts
-import { MolluskGeocoder } from 'mollusk-geocoder';
+import { MolluskGeocoder } from '@mollusk-inc/geocoder';
 
 const mollusk = new MolluskGeocoder(); // reads MOLLUSK_API_KEY; or new MolluskGeocoder({ apiKey: '...' })
 
@@ -48,7 +48,7 @@ if (result.code === 'OK') {
 CommonJS works too:
 
 ```js
-const { MolluskGeocoder } = require('mollusk-geocoder');
+const { MolluskGeocoder } = require('@mollusk-inc/geocoder');
 ```
 
 ## Forward geocoding
@@ -104,7 +104,7 @@ await mollusk.reverse({ lat: 30.00018, lon: -139.99896, inside_parcel: true });
 ## Bulk: up to 1,000 in one call
 
 ```ts
-import { isBulkError } from 'mollusk-geocoder';
+import { isBulkError } from '@mollusk-inc/geocoder';
 
 const { results } = await mollusk.geocodeBulk([
   '10 Main St, Springfield, ZZ 00001',
@@ -209,7 +209,7 @@ Every error is a `MolluskError`. An error answer from the API is an `APIError` w
 Without an answer: `APIConnectionError`, `APITimeoutError` (a subclass of it) or `APIUserAbortError`.
 
 ```ts
-import { PaymentRequiredError, RateLimitError } from 'mollusk-geocoder';
+import { PaymentRequiredError, RateLimitError } from '@mollusk-inc/geocoder';
 
 try {
   await mollusk.geocode('10 Main St, Springfield, ZZ 00001');
@@ -276,7 +276,7 @@ npm run build     # dist/: ESM, CommonJS, .d.ts
 npm run smoke     # loads the build both ways
 ```
 
-The tests never call the API and need no key.
+The tests never call the API and need no key. Releases: [RELEASING.md](RELEASING.md).
 
 ### Contract with the API
 
