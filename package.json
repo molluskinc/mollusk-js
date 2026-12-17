@@ -1,7 +1,6 @@
 {
   "name": "@mollusk-inc/geocoder",
   "version": "0.1.0",
-  "private": true,
   "publishConfig": {
     "access": "public",
     "provenance": true
