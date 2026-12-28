@@ -19,6 +19,7 @@ describe('geocode', () => {
     const f = mockFetch(json(fx.geocodeOk));
     const res = await client(f).geocode('10 Main, Springfield, ZZ 00002');
     expect(res).toEqual(fx.geocodeOk);
+    expect(res.result.h3).toMatch(/^[0-9a-f]{15}$/);
     const call = f.calls[0]!;
     expect(call.method).toBe('POST');
     expect(call.url.toString()).toBe('https://geocoder.mollusk.io/v1/geocode');
@@ -66,6 +67,7 @@ describe('reverse', () => {
     const f = mockFetch(json(fx.reverseNearest));
     const res = await client(f).reverse({ lat: 30.00018, lon: -139.99896, inside_parcel: true });
     expect(res.result.accuracy).toBe('inside_parcel');
+    expect(res.result.h3).toBe('8f364267116ab54');
     expect(f.calls[0]!.url.pathname).toBe('/v1/reverse');
     expect(f.calls[0]!.body).toEqual({ lat: 30.00018, lon: -139.99896, inside_parcel: true });
   });

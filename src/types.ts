@@ -277,6 +277,11 @@ export interface Answer {
   parcels_parcel_id?: ParcelsParcelId;
   /** Only for some service accounts, beside parcel_id; ignore it if absent. */
   source_id?: SourceId;
+  /**
+   * The H3 (v4) cell at resolution 15 of `lat` and `lon` as returned: 15 lower-case hex digits. There whenever
+   * `lat` and `lon` are; coarser cells follow from it with any H3 library (`cellToParent`).
+   */
+  h3?: string;
   /** Reverse only: distance from the given point, in metres. */
   distance_m?: number;
   /** How far apart the places with this address are, when there are several, in metres. */
