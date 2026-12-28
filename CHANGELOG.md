@@ -6,6 +6,11 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `h3` on `Answer` (forward, candidate and reverse answers, and bulk items, with a point): the H3 v4
+  resolution-15 cell as 15 lower-case hex digits; absent without a point.
+
 ## [0.1.0] - 2026-12-16
 
 First version, covering every operation of the Mollusk Geocoder API v1. Published as `@mollusk-inc/geocoder`.

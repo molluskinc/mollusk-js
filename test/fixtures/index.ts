@@ -30,6 +30,7 @@ export const geocodeOk: GeocodeResponse = {
     mollusk_parcel_id: 'mp_01jb2x',
     parcels_parcel_id: '3f9c2a7d41e0b86c',
     source_id: 'src_test_1',
+    h3: '8f364267116ab74',
     address: {
       house_number: '10',
       street: 'Main St',
@@ -81,6 +82,7 @@ export const reverseNearest: GeocodeResponse = {
     lon: -139.99896,
     confidence: 1,
     distance_m: 2.4,
+    h3: '8f364267116ab54',
     county_fips: '99001',
     parcel_id: '99001.12-0034',
     address: { house_number: '10', street: 'Main St', city: 'Springfield', state: 'ZZ', zip: '00001', formatted: '10 Main St, Springfield, ZZ 00001' },
@@ -102,6 +104,7 @@ export const bulkMixed: BulkResponse = {
       lat: 30.000203,
       lon: -139.998951,
       confidence: 0.95,
+      h3: '8f364267116ab74',
       county_fips: '99001',
       parcel_id: '99001.12-0034',
       address: { house_number: '10', street: 'Main St', city: 'Springfield', state: 'ZZ', zip: '00001', formatted: '10 Main St, Springfield, ZZ 00001' },

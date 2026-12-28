@@ -454,6 +454,8 @@ export interface components {
             /** @description The same parcel's id in Mollusk's parcels data: there whenever parcel_id is, except from data built before 2026-12-16. Not a key of GET /v1/parcels/{parcel_id}. */
             parcels_parcel_id?: components["schemas"]["ParcelsParcelId"];
             source_id?: components["schemas"]["SourceId"];
+            /** @description The H3 cell (resolution 15) of lat and lon as returned, as 15 lower-case hex digits; there whenever lat and lon are. Coarser cells follow from it (cell_to_parent). */
+            h3?: string;
             /** @description Reverse only: distance from the given point. */
             distance_m?: number;
             /** @description How far apart the places with this address are, when there are several. */
